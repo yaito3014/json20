@@ -64,6 +64,40 @@ target_sources(
         FILES ${YK_JSON20_HEADERS}
 )
 
+option(
+    JSON20_MODULE
+    "build the yk.json20 named module (needs CMake 3.28 and the Ninja or Visual Studio generator)"
+    OFF
+)
+if(JSON20_MODULE)
+    if(CMAKE_VERSION VERSION_LESS 3.28)
+        message(FATAL_ERROR "JSON20_MODULE needs CMake 3.28 or newer")
+    endif()
+    # A separate target because the module interface unit must be compiled,
+    # while json20 stays header-only
+    add_library(json20_module STATIC)
+    target_sources(
+        json20_module
+        PUBLIC
+            FILE_SET CXX_MODULES
+            BASE_DIRS ${CMAKE_CURRENT_SOURCE_DIR}/modules
+            FILES ${CMAKE_CURRENT_SOURCE_DIR}/modules/yk.json20.cppm
+    )
+    target_link_libraries(json20_module PUBLIC json20)
+    # json20 supplies this path when building yk.json20 here, but CMake 3.28
+    # exports it to an installed module's consumers only from the module
+    # target's own include directories
+    include(GNUInstallDirs)
+    target_include_directories(
+        json20_module
+        PRIVATE
+            $<BUILD_INTERFACE:${YK_JSON20_INCLUDE_DIR}>
+            $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
+    )
+    target_compile_features(json20_module PUBLIC cxx_std_20)
+    add_library(yk::json20_module ALIAS json20_module)
+endif()
+
 if(PROJECT_IS_TOP_LEVEL)
     enable_testing()
     add_subdirectory(tests)
@@ -82,11 +116,25 @@ if(JSON20_INSTALL)
     include(CMakePackageConfigHelpers)
 
     install(TARGETS json20 EXPORT json20_targets FILE_SET HEADERS)
+    set(YK_JSON20_EXPORT_MODULE_ARGS)
+    if(TARGET json20_module)
+        # The interface unit is installed as source: BMIs depend on the
+        # compiler and its flags, so each consumer builds yk.json20 itself
+        install(
+            TARGETS json20_module
+            EXPORT json20_targets
+            ARCHIVE
+            FILE_SET CXX_MODULES
+                DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/json20/modules
+        )
+        set(YK_JSON20_EXPORT_MODULE_ARGS CXX_MODULES_DIRECTORY cxx-modules)
+    endif()
     install(
         EXPORT json20_targets
         DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/json20
         FILE json20-targets.cmake
         NAMESPACE yk::
+        ${YK_JSON20_EXPORT_MODULE_ARGS}
     )
 
     configure_package_config_file(

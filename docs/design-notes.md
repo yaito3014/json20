@@ -1599,3 +1599,47 @@ Catch2 のテスト本体は C++20 で一度も動いていなかった。
 手元での検証(`-DCMAKE_CXX_STANDARD=20`、`build.ninja` の `-std=gnu++20` を確認): GCC 15.2(EBCDIC を含む 7 件)、
 Clang 23 + libstdc++、Clang 23 + libc++、GCC 15.2 の単一ヘッダ構成(7 件)のすべてで全件通過。
 CI の GCC 14 / Clang 21 / MSVC では未確認。
+
+## 2026-12-07 名前付きモジュール `yk.json20` を追加した
+
+作者の他のライブラリ(`cats`、`polyfill`)と同じ形で、ヘッダと並べて名前付きモジュールを提供する。
+共有 CI(`yaito3014/cpp-ci`)の v0.3.0 が、モジュールのビルドと生成物の検査を入力 1 つずつで行えるようになったので、
+それに合わせた。ヘッダが正本で、モジュールはヘッダから生成する薄い包みにすぎない。
+
+- `modules/yk.json20.cppm` は cpp-ci の `tools/gen_module.py` が生成する。ヘッダをグローバルモジュール
+  フラグメントで include し、`yk::json20` の公開名(33 個、`detail` を除く)を using 宣言で export する。
+  宣言は `yk.json20` に属さないので、`#include` と `import` を 1 つのプログラムで混ぜられる
+- 生成スクリプトは json20 に置かない。libclang に依存するが、uv が実行時に入れるので、json20 の CI にも利用者にも
+  依存は増えない(2026-11-05 に quom を見送った理由はここには当たらない)。CI は `--check` で、コミットされた
+  ファイルが古くないかを確かめる
+- `JSON20_MODULE`(既定は OFF)で別のターゲット `json20_module`(`yk::json20_module`)を作る。モジュールの
+  インターフェースはコンパイルが要るので STATIC。`json20` は INTERFACE のまま。CMake 3.28 は、インストールした
+  モジュールの利用者に、モジュールのターゲット自身の include ディレクトリしか渡さないので、`json20_module` にも
+  include ディレクトリを付けた(`cats` / `polyfill` と同じ対処)
+- テストは `json.cpp`、`main.cpp`、`parse.cpp` を `import` でもう一度ビルドする。`number.cpp` と `util.cpp` は
+  `detail` を使うので対象外。`import` はすべての `#include` の後に置く(GCC 16 と Clang + libc++ は、
+  モジュールが include した標準ヘッダを `import` の後で include すると失敗する。`polyfill` の記録)
+
+### `CXX_EXTENSIONS` は既定のまま
+
+`polyfill` はモジュールとそのテストに `CXX_EXTENSIONS OFF` を付けている(Clang 21 と GCC 14 は、GNU 拡張の有無が
+違うモジュールの `import` を拒否する)。json20 でも同じにしたところ、インストールしたパッケージを使う別プロジェクトが
+既定の設定(`-std=gnu++20`)のままでは `import` できなくなった。
+
+- CMake は `CXX_EXTENSIONS` をモジュールのターゲットと一緒にエクスポートし(`json20-targets.cmake` に
+  `CXX_EXTENSIONS "OFF"` が出た)、利用者側でモジュールをビルドするときにそれを使う。テストのために付けた設定が、
+  インストールされた利用者にも課されることになる
+- 逆に、利用者のターゲットだけを `CXX_EXTENSIONS OFF` にしても、CMake はモジュールを GNU 拡張つきでビルドするので
+  Clang が拒否する(CMake 3.28.4 と 4.2.1 で確認)。モジュール側でどちらを選んでも、反対の設定の利用者は `import` できない
+- そこで、モジュールにもテストにも何も付けず、CMake の既定にそろえた。既定のままの利用者がそのまま使える。
+  README に、`import` するターゲットの `CXX_EXTENSIONS` は既定のままにするよう書いた
+
+`polyfill` と `cats` も、テストを有効にしたビルドからインストールすると同じ問題が起きるはず(未確認)。
+
+手元での検証(`-DJSON20_MODULE=ON`、`build.ninja` の `-std=` を確認):
+
+- GCC 15.2、GCC 16、Clang 23 + libstdc++、Clang 23 + libc++ の C++20 / 23 / 26(12 構成)と、GCC 15.2 の
+  単一ヘッダ構成で、`import` で動く 3 つを含む全件が通過し、警告なし
+- `basic_json` の行を `yk.json20.cppm` から消すと、`import` 版の `json.cpp` がコンパイルできないことを確かめた
+- CMake 3.28.4 と 4.2.1 で、インストールしたパッケージを別プロジェクトから `find_package` + `import yk.json20;` で使えた
+- CI の GCC 14 / Clang 21 / MSVC では未確認

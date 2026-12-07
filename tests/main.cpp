@@ -1,8 +1,12 @@
-#include <yk/json20.hpp>
-
 #include <catch2/catch_test_macros.hpp>
 
 #include <iostream>
+
+#ifdef YK_JSON20_TEST_MODULE
+import yk.json20;
+#else
+#include <yk/json20.hpp>
+#endif
 
 TEST_CASE("visit", "[debug]")
 {
