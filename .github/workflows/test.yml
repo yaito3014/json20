@@ -26,7 +26,7 @@ on:
 
 jobs:
   test:
-    uses: yaito3014/cpp-ci/.github/workflows/cmake-test.yml@v0.1.0
+    uses: yaito3014/cpp-ci/.github/workflows/cmake-test.yml@v0.3.0
     with:
       cxx-versions: "[20, 23, 26]"
       cmake-args: -DJSON20_CI=ON
@@ -38,7 +38,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - id: setup
-        uses: yaito3014/cpp-ci/setup-cxx@v0.1.0
+        uses: yaito3014/cpp-ci/setup-cxx@v0.3.0
         with:
           compiler: gcc
           version: 14
