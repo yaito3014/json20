@@ -1,5 +1,3 @@
-#include <yk/json20.hpp>
-
 #include <catch2/catch_test_macros.hpp>
 
 #include <cstdint>
@@ -7,6 +5,12 @@
 #include <memory>
 #include <tuple>
 #include <type_traits>
+
+#ifdef YK_JSON20_TEST_MODULE
+import yk.json20;
+#else
+#include <yk/json20.hpp>
+#endif
 
 using json = yk::json20::basic_json<char>;
 

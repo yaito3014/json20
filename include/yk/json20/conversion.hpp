@@ -40,8 +40,11 @@ struct deserializer {
 
 template<class charT>
 struct deserializer<bool, charT> {
-  static constexpr std::basic_string_view<charT> true_ = YK_JSON20_WIDEN_STRING(charT, "true");
-  static constexpr std::basic_string_view<charT> false_ = YK_JSON20_WIDEN_STRING(charT, "false");
+  // true_ and false_ view these, so they need static storage duration.
+  static constexpr auto true_literal_ = YK_JSON20_WIDEN_STRING(charT, "true");
+  static constexpr std::basic_string_view<charT> true_ = true_literal_;
+  static constexpr auto false_literal_ = YK_JSON20_WIDEN_STRING(charT, "false");
+  static constexpr std::basic_string_view<charT> false_ = false_literal_;
   static constexpr auto deserialize(std::basic_string_view<charT> str)
   {
     if (str == true_) return make_deserialize_result<charT>(str.begin() + true_.size(), true);
@@ -134,8 +137,11 @@ struct serializer {
 
 template<class charT>
 struct serializer<bool, charT> {
-  static constexpr std::basic_string_view<charT> true_ = YK_JSON20_WIDEN_STRING(charT, "true");
-  static constexpr std::basic_string_view<charT> false_ = YK_JSON20_WIDEN_STRING(charT, "false");
+  // true_ and false_ view these, so they need static storage duration.
+  static constexpr auto true_literal_ = YK_JSON20_WIDEN_STRING(charT, "true");
+  static constexpr std::basic_string_view<charT> true_ = true_literal_;
+  static constexpr auto false_literal_ = YK_JSON20_WIDEN_STRING(charT, "false");
+  static constexpr std::basic_string_view<charT> false_ = false_literal_;
   static constexpr std::basic_string<charT> serialize(bool const& x)
   {
     auto const s = x ? true_ : false_;

@@ -14,6 +14,7 @@ on:
       - main
     paths: &paths-to-detect
       - "include/**/*"
+      - "modules/**/*"
       - "tools/**/*"
       - "tests/**/*"
       - "cmake/**/*"
@@ -26,10 +27,15 @@ on:
 
 jobs:
   test:
-    uses: yaito3014/cpp-ci/.github/workflows/cmake-test.yml@v0.1.0
+    uses: yaito3014/cpp-ci/.github/workflows/cmake-test.yml@v0.3.0
     with:
       cxx-versions: "[20, 23, 26]"
       cmake-args: -DJSON20_CI=ON
+      module-cmake-args: -DJSON20_MODULE=ON
+      module-gen-args: >-
+        --module yk.json20 --namespace yk::json20
+        --include-dir include --output modules/yk.json20.cppm
+        yk/json20.hpp
   # the single header generated from include/ passes the tests by itself;
   # it is kept as an artifact for anyone who wants the one file
   single-header:
@@ -38,7 +44,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - id: setup
-        uses: yaito3014/cpp-ci/setup-cxx@v0.1.0
+        uses: yaito3014/cpp-ci/setup-cxx@v0.3.0
         with:
           compiler: gcc
           version: 14

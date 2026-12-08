@@ -20,6 +20,32 @@ yk_json20_add_test(number)
 yk_json20_add_test(parse)
 yk_json20_add_test(util)
 
+# The same suites again through `import yk.json20;` instead of the header.
+# number.cpp and util.cpp test detail:: internals, which the module does not
+# export. The sources import yk.json20 after every #include: GCC 16 and Clang
+# with libc++ fail on standard headers included after importing a module that
+# includes them.
+#
+# Leave CXX_EXTENSIONS of json20_module at its default: every importer must
+# match it, and CMake exports it to installed consumers with the target.
+if(TARGET json20_module)
+    find_package(Catch2 CONFIG REQUIRED)
+    foreach(test_name IN ITEMS json main parse)
+        set(target_name yk_json20_${test_name}_module_test)
+        add_executable(${target_name} ${test_name}.cpp)
+        target_compile_features(${target_name} PRIVATE cxx_std_20)
+        target_compile_definitions(${target_name} PRIVATE YK_JSON20_TEST_MODULE)
+        # CMP0155 is OLD under the minimum version 3.23, so sources are not
+        # scanned for imports by default.
+        set_target_properties(${target_name} PROPERTIES CXX_SCAN_FOR_MODULES ON)
+        target_link_libraries(
+            ${target_name}
+            PRIVATE json20_module Catch2::Catch2WithMain
+        )
+        add_test(NAME ${target_name} COMMAND ${target_name})
+    endforeach()
+endif()
+
 # The library's minimum standard, whatever CMAKE_CXX_STANDARD the other tests use
 add_executable(yk_json20_cxx20_test cxx20.cpp)
 set_target_properties(yk_json20_cxx20_test PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
