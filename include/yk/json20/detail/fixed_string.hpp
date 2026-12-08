@@ -29,9 +29,6 @@ struct basic_fixed_string {
   constexpr size_type size() const noexcept { return N; }
 };
 
-template<class charT, std::size_t N>
-basic_fixed_string(charT const (&)[N]) -> basic_fixed_string<charT, N - 1>;
-
 }  // namespace yk::json20::detail
 
 #endif  // YK_ZZ_JSON20_DETAIL_FIXED_STRING_HPP

@@ -1636,10 +1636,29 @@ CI の GCC 14 / Clang 21 / MSVC では未確認。
 
 `polyfill` と `cats` も、テストを有効にしたビルドからインストールすると同じ問題が起きるはず(未確認)。
 
+### `select_str` をクラス型のテンプレート引数から関数に変えた
+
+GCC 14 で `import yk.json20;` した側が `basic_json<char>` を使うと、`recursive lazy load` /
+`failed to load pendings for 'yk::json20::detail::basic_fixed_string'` で止まった(GCC 15 / 16、Clang、MSVC は通る)。
+小さなモジュールで切り分けると、`basic_fixed_string` を(プレースホルダ型の)テンプレート引数に取るテンプレートが
+あるだけで起きる。部分特殊化の有無は関係なく、メンバや変数として持つだけなら起きない。
+
+- `select_str` を、5 つのリテラルを配列への参照で受け取る `consteval` 関数にした。`YK_JSON20_WIDEN_STRING` の
+  名前と結果の型(`basic_fixed_string<charT, N>`)は変わらない(`util.cpp` が型を確かめている)
+- 返す型は `basic_fixed_string<char, N - 1>` のように明示する。推論ガイドに頼ると、GCC 14 はグローバル
+  モジュールフラグメントの推論ガイドを `import` 側で見失う(`polyfill` の記録と同じ)。推論ガイドは
+  `basic_fixed_string Str` の推論のためだけにあったので消した
+- 以前の `select_str<...>::value` はテンプレート引数オブジェクトで、静的記憶域期間を持つ([temp.param]/8)。
+  `deserializer<bool>` と `serializer<bool>` の `static constexpr std::basic_string_view` の `true_` / `false_` は
+  それを指していた。関数の戻り値は一時オブジェクトなので、そのまま指すとダングリングになり、どのコンパイラでも
+  定数式にならない。そこで `true_literal_` / `false_literal_` という `static constexpr` メンバにリテラルを持たせ、
+  `true_` / `false_` はそれを指すようにした
+
 手元での検証(`-DJSON20_MODULE=ON`、`build.ninja` の `-std=` を確認):
 
 - GCC 15.2、GCC 16、Clang 23 + libstdc++、Clang 23 + libc++ の C++20 / 23 / 26(12 構成)と、GCC 15.2 の
   単一ヘッダ構成で、`import` で動く 3 つを含む全件が通過し、警告なし
 - `basic_json` の行を `yk.json20.cppm` から消すと、`import` 版の `json.cpp` がコンパイルできないことを確かめた
 - CMake 3.28.4 と 4.2.1 で、インストールしたパッケージを別プロジェクトから `find_package` + `import yk.json20;` で使えた
-- CI の GCC 14 / Clang 21 / MSVC では未確認
+- GCC 14.4(Docker の `gcc:14`)では、CMake を使わずにモジュールと `import` 版の 3 つを直接ビルドし、
+  C++20 / 23 / 26 で全件が通過した
