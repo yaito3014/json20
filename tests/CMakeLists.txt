@@ -44,6 +44,26 @@ if(TARGET json20_module)
         )
         add_test(NAME ${target_name} COMMAND ${target_name})
     endforeach()
+
+    # The suites above see the standard library through their own #includes;
+    # this one sees only what yk.json20 makes visible to an importer.
+    add_executable(yk_json20_import_first_module_test import_first.cpp)
+    target_compile_features(
+        yk_json20_import_first_module_test
+        PRIVATE cxx_std_20
+    )
+    set_target_properties(
+        yk_json20_import_first_module_test
+        PROPERTIES CXX_SCAN_FOR_MODULES ON
+    )
+    target_link_libraries(
+        yk_json20_import_first_module_test
+        PRIVATE json20_module
+    )
+    add_test(
+        NAME yk_json20_import_first_module_test
+        COMMAND yk_json20_import_first_module_test
+    )
 endif()
 
 # The library's minimum standard, whatever CMAKE_CXX_STANDARD the other tests use
