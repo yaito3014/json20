@@ -1662,3 +1662,32 @@ GCC 14 で `import yk.json20;` した側が `basic_json<char>` を使うと、`r
 - CMake 3.28.4 と 4.2.1 で、インストールしたパッケージを別プロジェクトから `find_package` + `import yk.json20;` で使えた
 - GCC 14.4(Docker の `gcc:14`)では、CMake を使わずにモジュールと `import` 版の 3 つを直接ビルドし、
   C++20 / 23 / 26 で全件が通過した
+
+## 2026-12-22 標準ヘッダを先に include しないで `import yk.json20;` すると GCC で通らない
+
+モジュールのテストは Catch2 のヘッダを先に include するので、`import yk.json20;` から始まるソースは試していなかった。
+そうしたソース(`tests/import_first.cpp`)で JSON を読むと、GCC 15 と 16 はコンパイルできない。Clang 23
+(libstdc++ と libc++)は通る。
+
+- GCC 16 は `'strong_ordering' is not a member of 'std'`(`json.hpp` の `std::ranges::lower_bound` から
+  `char_traits.h` に入ったところ)、GCC 15 は `std::ranges::lower_bound` の呼び出しが合わないと報告する
+- 原因は GCC にある。テンプレートの定義で解決される非依存の名前(組み込みの `<=>` が使う `std::strong_ordering`)を、
+  利用側でのインスタンス化のときに引き直し、グローバルモジュールフラグメントにしかない宣言を見つけられない。
+  [temp.res.general] は、非依存の構文の意味は定義の直後と同じでなければならないとし、モジュールでは `<compare>` が
+  定義の前にある。GCC の bug 122609 に当たる(GCC 16 で一部だけ直り、本来の修正は先送りされている)
+- `<compare>` を補うと、次は配置 `operator new` が見つからない(GCC の bug 101140)
+- 6 行の再現(グローバルモジュールフラグメントで `<compare>` を include し、`std::strong_ordering` を使う関数
+  テンプレートを export する)でも、モジュールのコンパイルは通り、利用側のインスタンス化だけが失敗する
+- json20 の側に、規格に沿った直し方はない。モジュールの範囲に export しない using 宣言を置いても、効くのは配置
+  `operator new` だけ。`<=>` を避けるように書き換えても、`vector` や `variant` の中の配置 `new` は避けられない。
+  `import std;` をモジュールに入れると GCC 16 は通るが、GCC 15 は通らず、利用者がみな std モジュールをビルドする
+  ことになる
+- そこで `import_first.cpp` は GCC ではビルドしない(`polyfill` が、GCC 14 と MSVC 19.44 が誤るモジュールのテストを
+  外したのと同じ扱い)。README には、`import` の前に `<string>` を include すると GCC 15 と 16 で通ったことを書いた
+  (`<compare>` と `<new>` では GCC 16 しか通らない)
+
+手元での検証(CMake 4.5.2、`-DJSON20_MODULE=ON`):
+
+- `import_first.cpp` は、GCC 15 と 16 では上のエラーで失敗し、Clang 23 + libstdc++ と Clang 23 + libc++ では通る
+- GCC 15 と 16 の C++20、GCC 16 の C++26、Clang 23 + libstdc++ と Clang 23 + libc++ の C++20 と C++26 で全件が通過し、
+  警告なし(GCC では `import_first.cpp` を登録しない)。モジュールを作らない構成(GCC 16、Clang 23 の C++20)も通過
