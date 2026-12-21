@@ -1691,3 +1691,12 @@ GCC 14 で `import yk.json20;` した側が `basic_json<char>` を使うと、`r
 - `import_first.cpp` は、GCC 15 と 16 では上のエラーで失敗し、Clang 23 + libstdc++ と Clang 23 + libc++ では通る
 - GCC 15 と 16 の C++20、GCC 16 の C++26、Clang 23 + libstdc++ と Clang 23 + libc++ の C++20 と C++26 で全件が通過し、
   警告なし(GCC では `import_first.cpp` を登録しない)。モジュールを作らない構成(GCC 16、Clang 23 の C++20)も通過
+
+## 2026-12-22 設計判断: 標準ヘッダを先に include しない単独の `import yk.json20;` も動くようにする(作者判断)
+
+`import yk.json20;` の前に標準ヘッダを include しないソースも、対応する使い方に含める。「先に標準ヘッダを
+include すること」を利用者への条件として README に書いて済ませる案は採らない。作者の方針。
+
+- 単独の `import` で通らないとき、原因がコンパイラにあるなら(規格上は正しいプログラムを拒むなら)、その
+  コンパイラでだけテストを外し、バグの報告を記録する
+- 原因が json20 の側にあるなら(規格がモジュールから捨ててよい宣言に頼っているなら)、json20 を直す
