@@ -18,11 +18,11 @@ target_compile_features(yk_json20 INTERFACE cxx_std_20)
 # The option builds and installs the library as one file, generated from
 # include/ by tools/amalgamate.py into the build tree, instead of the parts
 option(
-    JSON20_SINGLE_INCLUDE
+    YK_JSON20_SINGLE_INCLUDE
     "use json20 as a single header generated from include/ (needs Python 3)"
     OFF
 )
-if(JSON20_SINGLE_INCLUDE)
+if(YK_JSON20_SINGLE_INCLUDE)
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
     set(YK_JSON20_INCLUDE_DIR ${CMAKE_CURRENT_BINARY_DIR}/single_include)
     file(
@@ -65,13 +65,13 @@ target_sources(
 )
 
 option(
-    JSON20_MODULE
+    YK_JSON20_MODULE
     "build the yk.json20 named module (needs CMake 3.28 and the Ninja or Visual Studio generator)"
     OFF
 )
-if(JSON20_MODULE)
+if(YK_JSON20_MODULE)
     if(CMAKE_VERSION VERSION_LESS 3.28)
-        message(FATAL_ERROR "JSON20_MODULE needs CMake 3.28 or newer")
+        message(FATAL_ERROR "YK_JSON20_MODULE needs CMake 3.28 or newer")
     endif()
     # A separate target because the module interface unit must be compiled,
     # while yk_json20 stays header-only
@@ -107,12 +107,12 @@ endif()
 add_library(yk_json20::yk_json20 ALIAS yk_json20)
 
 option(
-    JSON20_INSTALL
+    YK_JSON20_INSTALL
     "generate install rules for yk_json20"
     ${PROJECT_IS_TOP_LEVEL}
 )
 
-if(JSON20_INSTALL)
+if(YK_JSON20_INSTALL)
     include(GNUInstallDirs)
     include(CMakePackageConfigHelpers)
 

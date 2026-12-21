@@ -178,7 +178,7 @@ python3 tools/amalgamate.py   # writes single_include/yk/json20.hpp
 ```
 
 It needs only Python 3. The file is also kept as the `json20-single-header` artifact of each CI
-run, and `-DJSON20_SINGLE_INCLUDE=ON` makes the CMake target use a generated single file.
+run, and `-DYK_JSON20_SINGLE_INCLUDE=ON` makes the CMake target use a generated single file.
 
 json20 requires C++20. CI tests C++20, C++23, and C++26 with GCC 14 and Clang 21 (libstdc++ and
 libc++), and C++20 and C++23 with MSVC 2022 and 2026.
@@ -186,7 +186,7 @@ libc++), and C++20 and C++23 with MSVC 2022 and 2026.
 ### Named module
 
 With CMake 3.28 or later and the Ninja or Visual Studio generator, configuring with
-`-DJSON20_MODULE=ON` adds the `yk_json20::module` target, which provides the named module
+`-DYK_JSON20_MODULE=ON` adds the `yk_json20::module` target, which provides the named module
 `yk.json20`, both from the build tree and after `cmake --install`:
 
 ```cmake
@@ -230,10 +230,10 @@ ctest --test-dir build
 The tests need C++20 and use Catch2, which CMake downloads automatically. Projects that use
 json20 through CMake do not download it.
 
-`-DJSON20_SINGLE_INCLUDE=ON` builds the tests against the generated single file instead of the
+`-DYK_JSON20_SINGLE_INCLUDE=ON` builds the tests against the generated single file instead of the
 headers under `include/`; CI does both.
 
-`-G Ninja -DJSON20_MODULE=ON` also builds the module and runs `json.cpp`, `main.cpp`, and
+`-G Ninja -DYK_JSON20_MODULE=ON` also builds the module and runs `json.cpp`, `main.cpp`, and
 `parse.cpp` again through `import yk.json20;`, and `import_first.cpp`, which imports before
 including anything (except with GCC and MSVC, see above). `modules/yk.json20.cppm` is generated
 by [yaito3014/cpp-ci](https://github.com/yaito3014/cpp-ci)'s `tools/gen_module.py`. After adding,

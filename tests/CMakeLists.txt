@@ -1,8 +1,8 @@
 include(CTest)
 
-option(JSON20_CI "for CI" OFF)
+option(YK_JSON20_CI "for CI" OFF)
 
-set(CMAKE_COLOR_DIAGNOSTICS ${JSON20_CI})
+set(CMAKE_COLOR_DIAGNOSTICS ${YK_JSON20_CI})
 
 function(yk_json20_add_test test_name)
     set(target_name yk_json20_${test_name}_test)
@@ -85,7 +85,7 @@ add_test(NAME yk_json20_cxx20_test COMMAND yk_json20_cxx20_test)
 
 # Every part of the split header compiles on its own, in the library's
 # minimum standard: one translation unit per header, including it twice
-if(NOT JSON20_SINGLE_INCLUDE)
+if(NOT YK_JSON20_SINGLE_INCLUDE)
     file(
         GLOB_RECURSE YK_JSON20_PARTS
         RELATIVE ${PROJECT_SOURCE_DIR}/include
