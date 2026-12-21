@@ -149,8 +149,12 @@ if(YK_JSON20_INSTALL)
     # Before 1.0, a minor release may break compatibility.
     if(PROJECT_VERSION_MAJOR EQUAL 0)
         set(YK_JSON20_COMPATIBILITY SameMinorVersion)
+        set(YK_JSON20_COMPAT_VERSION
+            ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}
+        )
     else()
         set(YK_JSON20_COMPATIBILITY SameMajorVersion)
+        set(YK_JSON20_COMPAT_VERSION ${PROJECT_VERSION_MAJOR}.0)
     endif()
 
     # The module target installs an archive, which is built for one
@@ -172,4 +176,14 @@ if(YK_JSON20_INSTALL)
             ${CMAKE_CURRENT_BINARY_DIR}/yk_json20-config-version.cmake
         DESTINATION ${YK_JSON20_INSTALL_CMAKEDIR}
     )
+
+    if(CMAKE_VERSION VERSION_GREATER_EQUAL 4.3)
+        install(
+            PACKAGE_INFO yk_json20
+            EXPORT yk_json20-targets
+            VERSION ${PROJECT_VERSION}
+            COMPAT_VERSION ${YK_JSON20_COMPAT_VERSION}
+            ${YK_JSON20_EXPORT_MODULE_ARGS}
+        )
+    endif()
 endif()
