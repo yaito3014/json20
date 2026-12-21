@@ -145,8 +145,31 @@ if(YK_JSON20_INSTALL)
         ${CMAKE_CURRENT_BINARY_DIR}/yk_json20-config.cmake
         INSTALL_DESTINATION ${YK_JSON20_INSTALL_CMAKEDIR}
     )
+
+    # Before 1.0, a minor release may break compatibility.
+    if(PROJECT_VERSION_MAJOR EQUAL 0)
+        set(YK_JSON20_COMPATIBILITY SameMinorVersion)
+    else()
+        set(YK_JSON20_COMPATIBILITY SameMajorVersion)
+    endif()
+
+    # The module target installs an archive, which is built for one
+    # architecture.
+    set(YK_JSON20_VERSION_ARCH_ARGS)
+    if(NOT TARGET yk_json20_module)
+        set(YK_JSON20_VERSION_ARCH_ARGS ARCH_INDEPENDENT)
+    endif()
+
+    write_basic_package_version_file(
+        ${CMAKE_CURRENT_BINARY_DIR}/yk_json20-config-version.cmake
+        COMPATIBILITY ${YK_JSON20_COMPATIBILITY}
+        ${YK_JSON20_VERSION_ARCH_ARGS}
+    )
+
     install(
-        FILES ${CMAKE_CURRENT_BINARY_DIR}/yk_json20-config.cmake
+        FILES
+            ${CMAKE_CURRENT_BINARY_DIR}/yk_json20-config.cmake
+            ${CMAKE_CURRENT_BINARY_DIR}/yk_json20-config-version.cmake
         DESTINATION ${YK_JSON20_INSTALL_CMAKEDIR}
     )
 endif()
