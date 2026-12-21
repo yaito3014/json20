@@ -163,13 +163,13 @@ Copy the `include/` directory, or use CMake:
 
 ```cmake
 include(FetchContent)
-FetchContent_Declare(json20 GIT_REPOSITORY https://github.com/yaito3014/json20 GIT_TAG main)
-FetchContent_MakeAvailable(json20)
+FetchContent_Declare(yk_json20 GIT_REPOSITORY https://github.com/yaito3014/json20 GIT_TAG main)
+FetchContent_MakeAvailable(yk_json20)
 
-target_link_libraries(your_target PRIVATE yk::json20)
+target_link_libraries(your_target PRIVATE yk_json20::yk_json20)
 ```
 
-After `cmake --install`, `find_package(json20)` provides the same `yk::json20` target.
+After `cmake --install`, `find_package(yk_json20)` provides the same `yk_json20::yk_json20` target.
 
 To use a single file instead, generate it from `include/`:
 
@@ -186,11 +186,11 @@ libc++), and C++20 and C++23 with MSVC 2022 and 2026.
 ### Named module
 
 With CMake 3.28 or later and the Ninja or Visual Studio generator, configuring with
-`-DJSON20_MODULE=ON` adds the `yk::json20_module` target, which provides the named module
+`-DJSON20_MODULE=ON` adds the `yk_json20::module` target, which provides the named module
 `yk.json20`, both from the build tree and after `cmake --install`:
 
 ```cmake
-target_link_libraries(your_target PRIVATE yk::json20_module)
+target_link_libraries(your_target PRIVATE yk_json20::module)
 ```
 
 ```cpp

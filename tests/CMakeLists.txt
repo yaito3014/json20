@@ -8,7 +8,7 @@ function(yk_json20_add_test test_name)
     set(target_name yk_json20_${test_name}_test)
     add_executable(${target_name} ${test_name}.cpp)
     target_compile_features(${target_name} PRIVATE cxx_std_20)
-    target_link_libraries(${target_name} PRIVATE json20)
+    target_link_libraries(${target_name} PRIVATE yk_json20::yk_json20)
     find_package(Catch2 CONFIG REQUIRED)
     target_link_libraries(${target_name} PRIVATE Catch2::Catch2WithMain)
     add_test(NAME ${target_name} COMMAND ${target_name})
@@ -26,9 +26,9 @@ yk_json20_add_test(util)
 # with libc++ fail on standard headers included after importing a module that
 # includes them.
 #
-# Leave CXX_EXTENSIONS of json20_module at its default: every importer must
+# Leave CXX_EXTENSIONS of yk_json20_module at its default: every importer must
 # match it, and CMake exports it to installed consumers with the target.
-if(TARGET json20_module)
+if(TARGET yk_json20_module)
     find_package(Catch2 CONFIG REQUIRED)
     foreach(test_name IN ITEMS json main parse)
         set(target_name yk_json20_${test_name}_module_test)
@@ -40,7 +40,7 @@ if(TARGET json20_module)
         set_target_properties(${target_name} PROPERTIES CXX_SCAN_FOR_MODULES ON)
         target_link_libraries(
             ${target_name}
-            PRIVATE json20_module Catch2::Catch2WithMain
+            PRIVATE yk_json20::module Catch2::Catch2WithMain
         )
         add_test(NAME ${target_name} COMMAND ${target_name})
     endforeach()
@@ -68,7 +68,7 @@ if(TARGET json20_module)
         )
         target_link_libraries(
             yk_json20_import_first_module_test
-            PRIVATE json20_module
+            PRIVATE yk_json20::module
         )
         add_test(
             NAME yk_json20_import_first_module_test
@@ -80,7 +80,7 @@ endif()
 # The library's minimum standard, whatever CMAKE_CXX_STANDARD the other tests use
 add_executable(yk_json20_cxx20_test cxx20.cpp)
 set_target_properties(yk_json20_cxx20_test PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
-target_link_libraries(yk_json20_cxx20_test PRIVATE json20)
+target_link_libraries(yk_json20_cxx20_test PRIVATE yk_json20::yk_json20)
 add_test(NAME yk_json20_cxx20_test COMMAND yk_json20_cxx20_test)
 
 # Every part of the split header compiles on its own, in the library's
@@ -108,7 +108,7 @@ if(NOT JSON20_SINGLE_INCLUDE)
         yk_json20_self_contained
         PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON
     )
-    target_link_libraries(yk_json20_self_contained PRIVATE json20)
+    target_link_libraries(yk_json20_self_contained PRIVATE yk_json20::yk_json20)
 endif()
 
 # EBCDIC support check: all assertions in ebcdic.cpp are static_asserts, so
@@ -127,6 +127,6 @@ if(YK_JSON20_HAS_EXEC_CHARSET_IBM1047)
     add_executable(yk_json20_ebcdic_test ebcdic.cpp)
     target_compile_features(yk_json20_ebcdic_test PRIVATE cxx_std_20)
     target_compile_options(yk_json20_ebcdic_test PRIVATE -fexec-charset=IBM1047)
-    target_link_libraries(yk_json20_ebcdic_test PRIVATE json20)
+    target_link_libraries(yk_json20_ebcdic_test PRIVATE yk_json20::yk_json20)
     add_test(NAME yk_json20_ebcdic_test COMMAND yk_json20_ebcdic_test)
 endif()
