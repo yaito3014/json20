@@ -30,8 +30,8 @@ jobs:
     uses: yaito3014/cpp-ci/.github/workflows/cmake-test.yml@v0.3.0
     with:
       cxx-versions: "[20, 23, 26]"
-      cmake-args: -DJSON20_CI=ON
-      module-cmake-args: -DJSON20_MODULE=ON
+      cmake-args: -DYK_JSON20_CI=ON
+      module-cmake-args: -DYK_JSON20_MODULE=ON
       module-gen-args: >-
         --module yk.json20 --namespace yk::json20
         --include-dir include --output modules/yk.json20.cppm
@@ -54,8 +54,8 @@ jobs:
           -DCMAKE_BUILD_TYPE=Debug
           -DCMAKE_CXX_STANDARD=20
           -DCMAKE_CXX_COMPILER=${{ steps.setup.outputs.cxx }}
-          -DJSON20_SINGLE_INCLUDE=ON
-          -DJSON20_CI=ON
+          -DYK_JSON20_SINGLE_INCLUDE=ON
+          -DYK_JSON20_CI=ON
           -Bbuild .
       - name: Build tests
         run: cmake --build build

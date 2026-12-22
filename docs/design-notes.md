@@ -586,8 +586,8 @@ OS と処理系の組は Linux に GCC / Clang、Windows に MSVC。
 - `permissions` に `contents: read` を明示(`polyfill` は `id-token: write` だけ)
 - テストディレクトリ名の違い(`test/` ではなく `tests/`)と、`cmake/**` / `CMakeLists.txt` を監視対象に追加
 
-CMake 側: `polyfill` の `YK_POLYFILL_CI` と同じ役割の `JSON20_CI` オプション(色付き診断)を追加した。
-名前は既存の `JSON20_INSTALL` に揃えた。
+CMake 側: `polyfill` の `YK_POLYFILL_CI` と同じ役割の `YK_JSON20_CI` オプション(色付き診断)を追加した。
+名前は既存の `YK_JSON20_INSTALL` に揃えた。
 
 EBCDIC テスト: 前のコミットで、有効化の判定を「`-fexec-charset=IBM1047` が通るか」から
 「リテラルが実際に EBCDIC に翻訳されるか」(`'A' == 0xC1` を `static_assert`)に変えた。
@@ -1421,7 +1421,7 @@ DOM・パーサが 1 つのファイルに同居していた。作者の方針�
   入口になる。利用者の `#include <yk/json20.hpp>` は変わらない
 - 単一ヘッダは `tools/amalgamate.py` で生成し、`single_include/yk/json20.hpp` としてリポジトリに置く
   (nlohmann/json と同じ形)。1 ファイルをコピーするだけで使える
-- CI で、生成物が最新であること(`--check`)と、生成物だけでテストが通ること(`-DJSON20_SINGLE_INCLUDE=ON`)を
+- CI で、生成物が最新であること(`--check`)と、生成物だけでテストが通ること(`-DYK_JSON20_SINGLE_INCLUDE=ON`)を
   確かめる。後者は GCC 14 の 1 ジョブだけにした(中身は分割版と同じコードなので、全コンパイラで繰り返す必要はない)
 - 分割は、PR #8 のマージを待ってから行う(大きな移動とほかの変更が衝突しないように)
 
@@ -1501,7 +1501,7 @@ PR の作業中に方針を変えた。分割したヘッダを書くことに�
 - `single_include/` はリポジトリから外した(`.gitignore` に追加)
 - `tools/amalgamate.py` は、利用者が自分で 1 ファイルを作るための道具として残す(`python3 tools/amalgamate.py [出力先]`)。
   最新かどうかを確かめる `--check` は不要になったので削除した
-- `-DJSON20_SINGLE_INCLUDE=ON` のときは、CMake が構成時に生成スクリプトを実行し、ビルドディレクトリに 1 ファイルを作る。
+- `-DYK_JSON20_SINGLE_INCLUDE=ON` のときは、CMake が構成時に生成スクリプトを実行し、ビルドディレクトリに 1 ファイルを作る。
   部品やスクリプトが変わると再構成されて作り直されるので、古い生成物が使われることはない(Python 3 が要るのはこのときだけ)
 - CI の「Single header」ジョブは、生成した 1 ファイルだけでテストを通し、そのファイルを成果物
   (`json20-single-header`)として残す
@@ -1612,9 +1612,9 @@ CI の GCC 14 / Clang 21 / MSVC では未確認。
 - 生成スクリプトは json20 に置かない。libclang に依存するが、uv が実行時に入れるので、json20 の CI にも利用者にも
   依存は増えない(2026-11-05 に quom を見送った理由はここには当たらない)。CI は `--check` で、コミットされた
   ファイルが古くないかを確かめる
-- `JSON20_MODULE`(既定は OFF)で別のターゲット `json20_module`(`yk::json20_module`)を作る。モジュールの
-  インターフェースはコンパイルが要るので STATIC。`json20` は INTERFACE のまま。CMake 3.28 は、インストールした
-  モジュールの利用者に、モジュールのターゲット自身の include ディレクトリしか渡さないので、`json20_module` にも
+- `YK_JSON20_MODULE`(既定は OFF)で別のターゲット `yk_json20_module`(`yk_json20::module`)を作る。モジュールの
+  インターフェースはコンパイルが要るので STATIC。`yk_json20` は INTERFACE のまま。CMake 3.28 は、インストールした
+  モジュールの利用者に、モジュールのターゲット自身の include ディレクトリしか渡さないので、`yk_json20_module` にも
   include ディレクトリを付けた(`cats` / `polyfill` と同じ対処)
 - テストは `json.cpp`、`main.cpp`、`parse.cpp` を `import` でもう一度ビルドする。`number.cpp` と `util.cpp` は
   `detail` を使うので対象外。`import` はすべての `#include` の後に置く(GCC 16 と Clang + libc++ は、
@@ -1626,7 +1626,7 @@ CI の GCC 14 / Clang 21 / MSVC では未確認。
 違うモジュールの `import` を拒否する)。json20 でも同じにしたところ、インストールしたパッケージを使う別プロジェクトが
 既定の設定(`-std=gnu++20`)のままでは `import` できなくなった。
 
-- CMake は `CXX_EXTENSIONS` をモジュールのターゲットと一緒にエクスポートし(`json20-targets.cmake` に
+- CMake は `CXX_EXTENSIONS` をモジュールのターゲットと一緒にエクスポートし(`yk_json20-targets.cmake` に
   `CXX_EXTENSIONS "OFF"` が出た)、利用者側でモジュールをビルドするときにそれを使う。テストのために付けた設定が、
   インストールされた利用者にも課されることになる
 - 逆に、利用者のターゲットだけを `CXX_EXTENSIONS OFF` にしても、CMake はモジュールを GNU 拡張つきでビルドするので
@@ -1654,7 +1654,7 @@ GCC 14 で `import yk.json20;` した側が `basic_json<char>` を使うと、`r
   定数式にならない。そこで `true_literal_` / `false_literal_` という `static constexpr` メンバにリテラルを持たせ、
   `true_` / `false_` はそれを指すようにした
 
-手元での検証(`-DJSON20_MODULE=ON`、`build.ninja` の `-std=` を確認):
+手元での検証(`-DYK_JSON20_MODULE=ON`、`build.ninja` の `-std=` を確認):
 
 - GCC 15.2、GCC 16、Clang 23 + libstdc++、Clang 23 + libc++ の C++20 / 23 / 26(12 構成)と、GCC 15.2 の
   単一ヘッダ構成で、`import` で動く 3 つを含む全件が通過し、警告なし
@@ -1704,7 +1704,7 @@ json20 の側の原因(issue #19):
   テストを外したのと同じ扱い)。README には、`import` の前に `<string>` を include すると GCC 15 と 16 で通ったこと
   (`<compare>` と `<new>` では GCC 16 しか通らない)と、MSVC では標準ヘッダを先に include するテストが通ることを書いた
 
-手元での検証(CMake 4.5.2、`-DJSON20_MODULE=ON`):
+手元での検証(CMake 4.5.2、`-DYK_JSON20_MODULE=ON`):
 
 - `import_first.cpp` は、GCC 15 と 16 では上のエラーで失敗し、Clang 23 + libstdc++ と Clang 23 + libc++ では通る
 - GCC 15 と 16 の C++20、GCC 16 の C++26、Clang 23 + libstdc++ と Clang 23 + libc++ の C++20 と C++26 で全件が通過し、
@@ -1719,3 +1719,61 @@ include すること」を利用者への条件として README に書いて済�
 - 単独の `import` で通らないとき、原因がコンパイラにあるなら(規格上は正しいプログラムを拒むなら)、その
   コンパイラでだけテストを外し、バグの報告を記録する
 - 原因が json20 の側にあるなら(規格がモジュールから捨ててよい宣言に頼っているなら)、json20 を直す
+
+## 2026-12-22 CMake のパッケージ名とターゲット名を `yk_json20` にそろえた
+
+作者のライブラリ(`cats`、`polyfill`、json20)で、CMake から見える名前を 1 つの識別子にそろえる。利用者は
+`find_package(yk_json20)` で見つけ、`yk_json20::yk_json20` をリンクする。C++ の名前(ヘッダ `yk/json20.hpp`、
+名前空間 `yk::json20`、モジュール `yk.json20`)と版は変えない。互換のための別名は置かないので、旧名を使う CMake の
+利用者は壊れる。
+
+| | 旧 | 新 |
+|---|---|---|
+| `project()`、パッケージ名 | `json20` | `yk_json20` |
+| ヘッダだけのターゲット | `yk::json20`(実体は `json20`) | `yk_json20::yk_json20`(実体は `yk_json20`) |
+| モジュールのターゲット | `yk::json20_module`(実体は `json20_module`) | `yk_json20::module`(実体は `yk_json20_module`) |
+| オプション | `JSON20_MODULE`、`JSON20_INSTALL`、`JSON20_SINGLE_INCLUDE`、`JSON20_CI` | 先頭に `YK_` を付けた名前 |
+| 依存の提供に使うマクロ | `json20_provide_dependency` | `yk_json20_provide_dependency` |
+| config パッケージの置き場所 | `lib/cmake/json20` | `lib/cmake/yk_json20` |
+
+- CMake 4.3 以降の `install(PACKAGE_INFO)` が書く CPS パッケージは、取り込んだターゲットを常に
+  `<パッケージ名>::<コンポーネント名>` と名付け、名前空間を選べない。`find_package` は config ファイルより CPS を
+  優先する傾向があるので、`yk::json20` のような名前は CPS 経由では存在しない。そこでパッケージ名とエクスポートの
+  名前空間を同じにし、ビルドツリーにも同じ名前の ALIAS を置いて、`FetchContent` と `find_package` の利用者が
+  同じ名前をリンクするようにした
+- オプションはキャッシュ変数で、利用者のビルド全体で共有されるので `YK_JSON20_` を前に付けた。マクロは json20 が
+  トップレベルのときにしか使わないが、同じ規則にそろえた
+- 版ファイルがなく、`find_package(json20 0.0.1)` は失敗していた。1.0 までは、マイナーバージョンの更新で互換性が
+  壊れうるので `SameMinorVersion` とし、CPS の `COMPAT_VERSION` もメジャーとマイナー(今は `0.0`)にした。
+  `COMPAT_VERSION` がないと、CPS は版がちょうど一致する要求しか受け付けない
+- モジュールを作ると、アーキテクチャに依存するアーカイブもインストールする。そのため版ファイルの
+  `ARCH_INDEPENDENT` は、モジュールを作らないときだけ付ける
+- CPS にも `CXX_MODULES_DIRECTORY` を渡す。渡さないとインストールは通るが、利用者の `import` が失敗する
+
+この日より前の記録に出てくる CMake の名前も、新しい名前に書き換えた。
+
+### パッケージのテスト
+
+`tests/package/run.cmake`(`cmake -P` で実行)は、json20 を一時的な prefix にインストールし、
+`find_package(yk_json20 0.0)` を使う別プロジェクトを 2 つ(`yk_json20::yk_json20` をリンクするものと、
+`yk_json20::module` をリンクするもの)ビルドして実行する。後者は `import` の前に `<string>` を include し、
+インストールしたモジュールをどのコンパイラでも確かめられるようにした。標準ヘッダを先に include しない `import` は
+`tests/import_first.cpp` が確かめる(GCC と MSVC では通らない。issue #19 と前の項)。
+`find_package` は CPS を優先する傾向があるだけなので、`yk_json20_CONFIG` が CMake 4.3 以降では
+`yk_json20.cps`、それより前では `yk_json20-config.cmake` であることも確かめる。`cats` のテストと同じ形にした。
+CI ではまだ回していない。
+
+手元での検証:
+
+- パッケージのテストは、変更前の json20 では `find_package(yk_json20)` で失敗することを確かめた
+- 変更後、CMake 3.28.3(config パッケージ)と 4.5.2(CPS)、GCC 15.2、GCC 16、Clang 23 + libstdc++、
+  Clang 23 + libc++ で、`YK_JSON20_SINGLE_INCLUDE` の ON と OFF、モジュールの ON と OFF の組み合わせを回した。
+  すべて通過した
+- 3.28.3 と 4.5.2 で、`find_package(yk_json20 0.0.1)` と `0.0` は見つかり、`0.0.2`、`0.1`、`1.0` は見つからない
+- 既存のテストは、上の 4 つのコンパイラで、CMake 4.5.2 の C++20 / 23 / 26 とモジュールの ON と OFF、C++20 で
+  単一ヘッダの ON(モジュールの ON と OFF)、CMake 3.28.3 の C++20 でモジュールの ON と単一ヘッダの ON を回し、
+  全件が通過した
+- `tests/import_first.cpp` を加えた main に rebase したあと、パッケージのテストは上の組み合わせをすべて回し直して
+  通過し、既存のテストは上の 4 つのコンパイラで、CMake 4.5.2 の C++20 / 26 とモジュールの ON と OFF、C++20 で単一
+  ヘッダとモジュールの ON、CMake 3.28.3 の C++20 でモジュールの ON(Clang 23)とそれに単一ヘッダの ON(GCC 16)を回し、
+  全件が通過した(GCC では `import_first.cpp` を登録しない)
