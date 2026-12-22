@@ -241,7 +241,7 @@ removing, or renaming a public name, regenerate it with Clang on `PATH`, taking 
 the cpp-ci release that `.github/workflows/test.yml` pins:
 
 ```sh
-uv run --script https://raw.githubusercontent.com/yaito3014/cpp-ci/v0.3.0/tools/gen_module.py \
+uv run --script https://raw.githubusercontent.com/yaito3014/cpp-ci/v0.4.0/tools/gen_module.py \
   --module yk.json20 --namespace yk::json20 \
   --include-dir include --output modules/yk.json20.cppm yk/json20.hpp
 ```
