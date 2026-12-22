@@ -44,6 +44,37 @@ if(TARGET json20_module)
         )
         add_test(NAME ${target_name} COMMAND ${target_name})
     endforeach()
+
+    # The suites above see the standard library through their own #includes;
+    # this one sees only what yk.json20 makes visible to an importer.
+    #
+    # Besides the discarded declarations of issue #19, GCC and MSVC fail on it
+    # for bugs of their own. GCC (15 and 16 were checked) looks up again, in
+    # the importer, names that the module's templates resolved at their
+    # definition, std::strong_ordering and placement operator new among them
+    # (GCC bugs 122609 and 101140). GCC 15 also misses, in argument-dependent
+    # lookup, declarations that the global module fragment keeps (GCC bug
+    # 117658), and so does MSVC (19.44 and 19.52) for string_view's
+    # operator<=> in std::ranges::less.
+    if(NOT CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|MSVC)$")
+        add_executable(yk_json20_import_first_module_test import_first.cpp)
+        target_compile_features(
+            yk_json20_import_first_module_test
+            PRIVATE cxx_std_20
+        )
+        set_target_properties(
+            yk_json20_import_first_module_test
+            PROPERTIES CXX_SCAN_FOR_MODULES ON
+        )
+        target_link_libraries(
+            yk_json20_import_first_module_test
+            PRIVATE json20_module
+        )
+        add_test(
+            NAME yk_json20_import_first_module_test
+            COMMAND yk_json20_import_first_module_test
+        )
+    endif()
 endif()
 
 # The library's minimum standard, whatever CMAKE_CXX_STANDARD the other tests use
